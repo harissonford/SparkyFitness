@@ -2,7 +2,7 @@
 
 > Registro operacional da instância self-hosted (fork `harissonford/SparkyFitness`).
 > Não faz parte do upstream — arquivo local do dono da instância.
-> **Última atualização: 2026-11-22.**
+> **Última atualização: 2026-11-29.**
 
 ---
 
@@ -232,6 +232,34 @@ docker ps --filter name=sparky               # 3 containers healthy?
 > O acesso estável é sempre pelo **nome Tailscale**: `http://harisson-mac-m4.taila82c6e.ts.net:3004`.
 
 ## 8. Histórico de atualizações
+
+### 2026-11-29 — App atualizado para **v1.13.0** (build local); 117 commits do upstream e 7 novas migrations
+- **Sincronização upstream**:
+  - `main` e `personalizacao` atualizadas para **v1.13.0** (`d5aefb460`). 117 novos commits cobrindo a arquitetura de Treinadores de IA (AI Coaches), melhorias no foco de treino e descanso no mobile, progressão de peso com deload por falha e bônus AMRAP, hidratação personalizada, sincronização offline idempotente via `client_id`, normalização de VO2 max e segurança aprimorada.
+  - Modificações locais preservadas: bind `127.0.0.1:5432` nos compose de dev e `KNIP_DISABLE_RAW_TRANSFER=1` no `Dockerfile.frontend`.
+- **Imagens Docker & Stack**:
+  - Imagens atualizadas para Node 26 (`node:26.13.1-alpine`) no builder e runtime backend, e Nginx 1.30.7 no frontend.
+  - Build local via BuildKit: `codewithcj/sparkyfitness_server:latest` e `codewithcj/sparkyfitness:latest`.
+  - Tags de rollback salvas: `codewithcj/sparkyfitness{,_server}:rollback-20261129`. Tag antiga `:rollback-20261118` expurgada.
+  - Containers recriados e saudáveis (`docker-sparkyfitness-frontend-1`, `docker-sparkyfitness-server-1`, `sparkyfitness-db`).
+- **Banco de Dados & Migrations**:
+  - Backup pré-update salvo em `/Volumes/FORD_2TB/claudeAI/backups/SparkyFitness_20261129_231000/sparkyfitness_db.dump` e espelhado em `~/.sparkyfitness/backups/pre-upstream-20261129_231000.dump` (1.4 MB).
+  - 7 novas migrações aplicadas no boot:
+    1. `20261121120000_add_client_id_for_offline_replay.sql`
+    2. `20261122100000_add_action_tag_enhancements.sql`
+    3. `20261123120000_add_gemini_mcp_oauth_redirects.sql`
+    4. `20261124120000_normalize_vo2_max_unit.sql`
+    5. `20261125120000_create_ai_coaches.sql`
+    6. `20261126181000_add_client_id_to_fasting_logs.sql`
+    7. `20261129120000_add_failure_handling_to_workout_preset_exercises.sql`
+  - Total de migrações registradas: **326**.
+  - Dados íntegros: `users`=2, `foods`=1369, `food_entries`=620, `meals`=121, `food_entry_meals`=24, `exercise_entries`=412, `sleep_entries`=76.
+- **Validação & Testes**:
+  - `/api/health` → `200 OK` (`{"status":"UP"}`).
+  - `/api/health/ready` → `200 OK` (`{"status":"READY","checks":{"database":"ok","auth":"ok"}}`).
+  - Frontend: 384 suites, 3761 testes passando (100% OK).
+  - Validação de pacotes (`pnpm run validate`): TypeScript, Prettier, i18n audit e Knip sem erros.
+  - Servidor vitest: 787 arquivos de teste, 11847 testes passando (0 falhas).
 
 ### 2026-11-22 — App atualizado para **v1.12.1** (build local); 357 commits do upstream e 23 novas migrations
 - **Sincronização upstream**:
