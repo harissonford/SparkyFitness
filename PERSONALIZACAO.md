@@ -2,7 +2,7 @@
 
 > Registro operacional da instância self-hosted (fork `harissonford/SparkyFitness`).
 > Não faz parte do upstream — arquivo local do dono da instância.
-> **Última atualização: 2026-11-29.**
+> **Última atualização: 2026-12-01.**
 
 ---
 
@@ -232,6 +232,28 @@ docker ps --filter name=sparky               # 3 containers healthy?
 > O acesso estável é sempre pelo **nome Tailscale**: `http://harisson-mac-m4.taila82c6e.ts.net:3004`.
 
 ## 8. Histórico de atualizações
+
+### 2026-12-01 — App atualizado para **pós-v1.13.2** (build local); 28 commits do upstream e 2 novas migrations
+- **Sincronização upstream**:
+  - `main` e `personalizacao` atualizadas para `c958f1963` (incluindo tags **v1.13.1**, **v1.13.2** e melhorias pós-release). 28 novos commits cobrindo rastreamento de pressão arterial (web, mobile, sync e assistente), avaliação de VO2 max por idade/sexo + fitness age + opção de excluir corrida da estimativa, VO2 max no Compare e assistente de IA, switch de mindfulness em Settings → Features, e correções no mobile e check-in.
+  - `personalizacao` rebaseada sem conflitos sobre `upstream/main` e enviada com `--force-with-lease` para `origin personalizacao`.
+  - Modificações locais preservadas: bind `127.0.0.1:5432` nos compose de dev e `KNIP_DISABLE_RAW_TRANSFER=1` no `Dockerfile.frontend`.
+- **Imagens Docker & Stack**:
+  - Build local via BuildKit: `codewithcj/sparkyfitness_server:latest` (`710a24a39a49`) e `codewithcj/sparkyfitness:latest` (`cf12b55c963d`).
+  - Tags de rollback salvas: `codewithcj/sparkyfitness{,_server}:rollback-20261201`. Tag antiga `:rollback-20261122` expurgada.
+  - Containers recriados e saudáveis (`docker-sparkyfitness-frontend-1`, `docker-sparkyfitness-server-1`, `sparkyfitness-db`).
+- **Banco de Dados & Migrations**:
+  - Backup pré-update salvo em `/Volumes/FORD_2TB/claudeAI/backups/SparkyFitness_20261201_193200/sparkyfitness_db.dump` e espelhado em `~/.sparkyfitness/backups/pre-upstream-20261201_193200.dump` (1.4 MB).
+  - 2 novas migrações aplicadas no boot:
+    1. `20261124120000_add_blood_pressure_context_to_vitals.sql`
+    2. `20261124130000_add_exclude_from_vo2_estimate.sql`
+  - Total de migrações registradas: **328**. Políticas RLS conferidas e atualizadas.
+  - Dados íntegros: `users`=2, `foods`=1369, `food_entries`=620, `meals`=121, `food_entry_meals`=24, `exercise_entries`=412, `sleep_entries`=76.
+- **Validação & Testes**:
+  - Via Nginx do container frontend: `/api/health` → `200 OK` (`{"status":"UP"}`), `/api/health/ready` → `200 OK` (`{"status":"READY","checks":{"database":"ok","auth":"ok"}}`), `/` → `200 OK`.
+  - Validação de pacotes (`@workspace/shared` e `sparkyfitnessfrontend` `pnpm run validate`): TypeScript, ESLint, Prettier, i18n audit e Knip sem erros.
+  - Frontend Jest: **387 suites, 3.809 testes passando** (100% OK).
+  - Servidor Vitest: **796 arquivos, 11.975 testes passando** (44 suites de integração puladas; única falha ambiental em `tests/outboundProxy.test.ts` devido ao proxy da sessão).
 
 ### 2026-11-29 — App atualizado para **v1.13.0** (build local); 117 commits do upstream e 7 novas migrations
 - **Sincronização upstream**:
