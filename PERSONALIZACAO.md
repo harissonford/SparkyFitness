@@ -2,7 +2,7 @@
 
 > Registro operacional da instância self-hosted (fork `harissonford/SparkyFitness`).
 > Não faz parte do upstream — arquivo local do dono da instância.
-> **Última atualização: 2026-12-08.**
+> **Última atualização: 2026-12-11.**
 
 ---
 
@@ -232,6 +232,31 @@ docker ps --filter name=sparky               # 3 containers healthy?
 > O acesso estável é sempre pelo **nome Tailscale**: `http://harisson-mac-m4.taila82c6e.ts.net:3004`.
 
 ## 8. Histórico de atualizações
+
+### 2026-12-11 — App atualizado para **pós-v1.13.2** (build local); 232 commits do upstream e 5 novas migrations
+- **Sincronização upstream**:
+  - `main` e `personalizacao` atualizadas para `4e1d8beed`. 232 novos commits cobrindo cadastro de bicicletas e acompanhamento de desgaste de componentes, Best Efforts de corrida (web e mobile), widget de Peso no Diary com linha de meta, orientação paisagem no mobile, timeout por serviço de IA e scans assíncronos de exames laboratoriais, ferramenta de sync sob demanda de provedores no chat/MCP, imagens em máquinas de academia, melhorias extensas de telemetria Wear OS e endurecimento de SSO/Better Auth.
+  - `personalizacao` rebaseada sem conflitos sobre `upstream/main` e enviada com `--force-with-lease` para `origin personalizacao`.
+  - Modificações locais preservadas: bind `127.0.0.1:5432` nos compose de dev e `KNIP_DISABLE_RAW_TRANSFER=1` no `Dockerfile.frontend`.
+- **Imagens Docker & Stack**:
+  - Build local via BuildKit: `codewithcj/sparkyfitness_server:latest` (`06ea14d6e96f`) e `codewithcj/sparkyfitness:latest` (`371ddcc74ffc`).
+  - Tags de rollback salvas: `codewithcj/sparkyfitness{,_server}:rollback-20261211`. Tag antiga `:rollback-20261206` expurgada.
+  - Containers recriados e saudáveis (`docker-sparkyfitness-frontend-1`, `docker-sparkyfitness-server-1`, `sparkyfitness-db`).
+- **Banco de Dados & Migrations**:
+  - Backup pré-update salvo em `/Volumes/FORD_2TB/claudeAI/backups/SparkyFitness_20261211_223000/sparkyfitness_db.dump` e espelhado em `~/.sparkyfitness/backups/pre-upstream-20261211_223000.dump` (1,5 MB).
+  - 5 novas migrações aplicadas no boot:
+    1. `20261207120000_add_image_to_gym_machines.sql`
+    2. `20261207120000_add_sync_attempted_at_to_external_data_providers.sql`
+    3. `20261209140000_add_ai_request_timeout_and_lab_scan_jobs.sql`
+    4. `20261210120000_create_bikes.sql`
+    5. `20261211185200_remove_user_registered_sso_providers.sql`
+  - Total de migrações registradas: **344**. Políticas RLS reaplicadas com sucesso.
+  - Dados íntegros: `users`=2, `foods`=1369, `food_entries`=620, `meals`=121, `food_entry_meals`=24, `exercise_entries`=434, `sleep_entries`=78.
+- **Validação & Testes**:
+  - Via Nginx do container frontend: `/api/health` → `200 OK` (`{"status":"UP"}`), `/api/health/ready` → `200 OK` (`{"status":"READY","checks":{"database":"ok","auth":"ok"}}`), `/` → `200 OK`.
+  - Validação de pacotes (`@workspace/shared` e `sparkyfitnessfrontend` `pnpm run validate`): TypeScript, ESLint, Prettier, i18n audit e Knip sem erros.
+  - Frontend Jest: **427 suites, 4.239 testes passando** (100%).
+  - Servidor Vitest: **843 arquivos, 12.735 testes passando** (48 suites de integração puladas; única falha ambiental em `tests/outboundProxy.test.ts` devido ao proxy da sessão).
 
 ### 2026-12-08 — App atualizado para **pós-v1.13.2** (build local); 37 commits do upstream e 6 novas migrations
 - **Sincronização upstream**:
